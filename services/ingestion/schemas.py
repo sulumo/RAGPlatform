@@ -15,3 +15,10 @@ class Document:
     title: str                    # Document title, preferably obtained from its metadata.
     source_path: str              # Original file path, identifying where the document came from.
     pages: list[Page] = field(default_factory=list)  # Extracted pages; default_factory creates a separate empty list for each document.
+
+@dataclass
+class Chunk:
+    chunk_id: str       # Unique identifier assigned to this individual text chunk.
+    document_id: str    # Identifier of the source document this chunk belongs to.
+    text: str            # Actual text content stored in the chunk for embedding and retrieval.
+    metadata: dict       # Additional information about the chunk, such as page number, section heading, or source location.
