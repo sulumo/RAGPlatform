@@ -1,6 +1,7 @@
 import inspect, sys
-from collections import Counter
 import numpy as np
+
+from collections import Counter
 from services.ingestion.pipeline import ingest, create_chunks
 from services.ingestion.chunking import semantic_chunker as sc
 

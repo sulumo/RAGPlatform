@@ -3,8 +3,8 @@ from collections import Counter
 from services.ingestion.parsers.document_parser import parse
 
 BROKEN = re.compile(r"(\w+)-\n(\w+)")
-HEADING = re.compile(r"\d+(?:\.\d+)*\.?\s+[A-Z].{0,100}"
-                     r"|(?i:abstract|references|appendix.{0,100})|# .+")
+HEADING = re.compile(r"\d+(?:\.\d+)*\.?\s+[A-Z][^=]{0,70}"
+                     r"|(?i:abstract|references|appendix[^=]{0,70})|# .+")
 NOISE = re.compile(r"(?i:arxiv):\s*\d{4}\.\d+.*|[\d\W]+")
 
 def normalize_text(text):
