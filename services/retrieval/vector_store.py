@@ -21,7 +21,8 @@ class VectorStore:
                 vector=v.tolist(), payload=c)
             for c, v in zip(chunks, vectors)])
 
-    def search(self, vector, top_k=5, threshold=None):
+    def search(self, vector, top_k=5, threshold=None, filters=None):
         return self.client.query_points(
             self.collection, query=vector.tolist(), limit=top_k,
-            score_threshold=threshold).points
+            score_threshold=threshold,
+            query_filter=filters.to_qdrant() if filters else None).points

@@ -1,7 +1,10 @@
 import csv, sys
 import numpy as np
+from dotenv import load_dotenv
 from services.embeddings.embedding_model import EmbeddingModel
 from services.embeddings.embedding_service import load_chunks, embedding_text
+
+load_dotenv()
 
 name = sys.argv[1] if len(sys.argv) > 1 else "BAAI/bge-small-en-v1.5"
 rows = list(csv.DictReader(open("experiments/questions.csv", encoding="utf-8")))

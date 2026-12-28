@@ -17,8 +17,8 @@ class DenseRetriever:
         self.store.rebuild(chunks, vectors)
         print("Indexed", len(chunks), "chunks")
 
-    def retrieve(self, query, top_k=5, threshold=None, max_per_paper=2):
-        candidates = self.store.search(self.model.embed_query(query), 50, threshold)
+    def retrieve(self, query, top_k=5, threshold=None, max_per_paper=5, filters=None):
+        candidates = self.store.search(self.model.embed_query(query), 50, threshold, filters)
         used, keep = {}, []
         for hit in candidates:
             paper = hit.payload["document_id"]
