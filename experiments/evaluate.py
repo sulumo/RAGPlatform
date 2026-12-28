@@ -22,6 +22,15 @@ def covered(row, top):
 
     return all(any(match(chunks[i], p) for i in top) for p in row["paper"].split(";"))
 
+
+recalls = {k: [] for k in hits}
+
+def recall(row, top):
+    """Fraction of the target papers found."""
+    papers = row["paper"].split(";")
+    return np.mean([covered({**row, "paper": p}, top) for p in papers])
+
+
 def diversify(order, max_per_paper):
     used, keep = {}, []
     for i in order:
@@ -43,12 +52,19 @@ for row in rows:
     for k in hits:
         if k >= len(row["paper"].split(";")):  # k chunks cannot cover more than k papers
             hits[k].append(covered(row, top[:k]))
-    if not covered(row, top[:5]):
-        print("MISS@5:", row["question"], "| got:",
-              [chunks[i]["document_id"] for i in top[:5]])
+    for k in recalls:
+        recalls[k].append(recall(row, top[:k]))
+    needed = len(row["paper"].split(";"))
+    missed = [k for k in hits if k >= needed and not covered(row, top[:k])]
+    if missed:
+        print("MISS at k =", missed, "|", row["question"], "| got:",
+            [(chunks[i]["document_id"], chunks[i]["metadata"]["page"])
+               for i in top[:max(missed)]])
 
 for k, values in hits.items():
     print(f"hit@{k}: {np.mean(values):.2f} ({len(values)} questions)")
+for k, values in recalls.items():
+    print(f"recall@{k}: {np.mean(values):.2f} ({len(values)} questions)")
 yes, no = np.array(top_scores[True]), np.array(top_scores[False])
 print(f"top score, answerable:   min {yes.min():.3f} median {np.median(yes):.3f}")
 print(f"top score, unanswerable: median {np.median(no):.3f} max {no.max():.3f}")

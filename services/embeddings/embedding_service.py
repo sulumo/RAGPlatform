@@ -1,6 +1,7 @@
-import json, sys
-from pathlib import Path
+import json, sys, re
 import numpy as np
+
+from pathlib import Path
 from services.embeddings.embedding_model import EmbeddingModel
 
 # Titles for papers whose PDF has no useful title
@@ -13,9 +14,14 @@ TITLES = {
     "paper_010": "Mem0: Building Production-Ready AI Agents with Scalable Long-Term Memory",
 }
 
+def is_bibliography(chunk):
+    years = re.findall(r"\b(?:19|20)\d{2}[a-z]?\b", chunk["text"])
+    return chunk["metadata"]["section"] == "References" and len(years) >= 5
+
 def load_chunks(pattern="processed/week2/*_recursive_s350_o35_chunks.jsonl"):
-    return [json.loads(line) for path in sorted(Path().glob(pattern))
-            for line in path.open(encoding="utf-8")]
+    chunks = [json.loads(line) for path in sorted(Path().glob(pattern))
+              for line in path.open(encoding="utf-8")]
+    return [c for c in chunks if not is_bibliography(c)]
 
 def embedding_text(chunk):
     meta = chunk["metadata"]

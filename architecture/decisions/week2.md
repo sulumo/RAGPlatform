@@ -5,53 +5,70 @@ A command-line assistant that answers questions about AI research papers and cit
 ## Pipeline
 
 1. **Indexing:** load (PDF, DOCX, TXT) → clean → chunk → embed → store in Qdrant
-2. **Querying:** embed question → retrieve → build prompt → generate → check citations
+2. **Querying:** embed question → retrieve → build prompt → generate → check citation numbers
 
-| Setting         | Value                                     |
-| --------------- | ----------------------------------------- |
-| Chunking        | Recursive, 350 tokens, 35 overlap         |
-| Embedding model | `BAAI/bge-small-en-v1.5` (384 dimensions) |
-| Vector store    | Qdrant, local mode, cosine distance       |
-| Retrieval       | Top 5, at most 2 chunks per paper         |
-| LLM             | `llama3.2` through Ollama                 |
-| Corpus          | 2,222 chunks from the papers in `papers/` |
+| Setting         | Value                                                                  |
+| --------------- | ---------------------------------------------------------------------- |
+| Corpus          | 25 papers, 2,006 indexed chunks (216 bibliography chunks filtered out) |
+| Chunking        | Recursive, 350 tokens, 35 overlap                                      |
+| Embedding model | `BAAI/bge-small-en-v1.5` (384 dimensions)                              |
+| Vector store    | Qdrant, local mode, cosine distance                                    |
+| Retrieval       | Top 5, at most 2 chunks per paper                                      |
+| LLM             | `llama3.2` through Ollama                                              |
 
 ## Run
 
 ```bash
-python3 -m services.ingestion.pipeline papers/paper_001.pdf \
-  --strategy recursive --size 350 --overlap 35 --output-dir processed/week2
+for f in papers/*.pdf; do
+  python3 -m services.ingestion.pipeline "$f" --strategy recursive --size 350 --overlap 35 --output-dir processed/week2
+done
 python3 -m services.retrieval.dense_retriever index
 python3 app.py
-python3 -m experiments.evaluate
-python3 -m pytest tests -v
 ```
 
-Run the first command once for each paper. Re-index after changing chunks or the embedding model.
+```bash
+python3 -m pytest tests -v
+python3 -m experiments.evaluate
+python3 -m experiments.abstention
+python3 -m experiments.answer_check
+```
 
-## Retrieval results
+## Retrieval evaluation
 
 33 questions: 27 answerable, 6 unanswerable.
 
-| BGE setting        | hit@3 | hit@5 | hit@10 |
-| ------------------ | ----- | ----- | ------ |
-| No per-paper limit | 0.81  | 0.81  | 0.85   |
-| Limit 3            | 0.81  | 0.89  | 0.96   |
-| Limit 2            | 0.89  | 0.96  | 0.96   |
+- **hit@k:** share of questions where all target papers are in the top k (questions with more than k targets are skipped).
+- **recall@k:** average fraction of target papers found in the top k.
+- **Page rule:** where a page is labeled, the chunk must start on that page or the one before.
 
-- hit@1 is 0.87 over the 23 single-paper questions.
-- E5-small without a limit matched BGE at hit@3, hit@5 and hit@10, with lower hit@1 (0.78).
-- Top scores overlap (answerable minimum 0.698, unanswerable maximum 0.849), so no score threshold is used.
+| k   | hit@k               | recall@k |
+| --- | ------------------- | -------- |
+| 1   | 0.87 (23 questions) | 0.81     |
+| 3   | 0.89 (27)           | 0.93     |
+| 5   | 0.96 (27)           | 0.96     |
+| 10  | 0.96 (27)           | 0.96     |
 
-**Caveats:** most questions are judged by paper, not by passage. The per-paper limit was tuned on the same questions used to report it.
+### Experiments
 
-## Generation (spot checks only)
+- **Per-paper limit** (before reference filtering), hit@5: none 0.81, three 0.89, two 0.96.
+- **Embedding models** (no limit): BGE and E5-small tied on hit@3, @5 and @10. hit@1 was 0.87 vs 0.78.
+- **Chunk size:** 250/25 (3,049 chunks) matched 350/35 except hit@1 (0.83 vs 0.87, one question).
+- **Reference filtering:** 2,222 → 2,006 chunks, with no change in hit or recall.
+- **Score threshold:** not used. Top scores overlap (answerable minimum 0.698, unanswerable maximum 0.849).
 
-- The refusals seen for unanswerable questions were correct. The full set of 6 has not been scored.
-- Citations are unreliable: some answers have none, and earlier ones cited nonexistent sources.
-- Answer correctness has not been checked systematically against the papers.
+## Generation evaluation
 
-## Chunking results (10 papers, 500 tokens)
+| Measure                | First prompt | Revised prompt |
+| ---------------------- | ------------ | -------------- |
+| Unanswerable refused   | 6/6          | 6/6            |
+| Answerable refused     | 2/27         | 2/27           |
+| Valid citation numbers | 22/25        | 24/25          |
+
+A valid citation number does not mean the answer is correct. See `failures.md`.
+
+Support check (first prompt, 3 answers): 4 claims supported, 0 partly, 3 unsupported.
+
+## Chunking comparison (10 papers, 500 tokens)
 
 | Strategy               | Clean endings | Intact long paragraphs |
 | ---------------------- | ------------- | ---------------------- |
@@ -59,16 +76,8 @@ Run the first command once for each paper. Re-index after changing chunks or the
 | Recursive, 10% overlap | 48.9%         | 99.5%                  |
 | Semantic               | 75.0%         | 83.2%                  |
 
-## Known limitations
+## Limitations of this evaluation
 
-- Figure labels, footnotes and tables can break up text.
-- Heading detection can mislabel or miss sections.
-- Cited page numbers show where a chunk starts.
-- DOCX files have no page numbers.
-
-## Next steps
-
-- Score all unanswerable questions and check answers by hand.
-- Compare a second chunk size in retrieval.
-- Add page labels to the evaluation questions.
-- Try a larger LLM.
+- Retrieval is mostly judged by paper, not by passage.
+- Retrieval settings were tuned on the same questions used to report them.
+- Answer correctness has only been spot-checked.
