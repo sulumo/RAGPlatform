@@ -9,7 +9,7 @@ This log records brief stage-level summaries and points to the detailed stage no
 
 ## Benchmark and corpus notes
 
-- The corpus is described as 25 collected arXiv papers in the earlier snapshot and 26 papers in the current note; confirm the exact paper count in the indexed snapshot before treating a single figure as final.
+- The corpus comprises of 25 collected arXiv papers.
 - The Stage 1 indexed run had 2,222 chunks (350/35 recursive) before bibliography filtering and 2,006 after filtering; a 250/25 comparison produced 3,049 chunks.
 - The evaluation set has 33 manually prepared questions (27 answerable, 6 unanswerable, including multi-paper queries and acronym/model, terminology, semantic, and numeric groups), with page labels treated inconsistently across runs (e.g., removed for the "thinking time" question after chunks `012` and `013` were also found to answer it).
 - Answerable and unanswerable top dense-retrieval scores overlapped (`0.698` min answerable vs. `0.849` max unanswerable), so no score threshold was used.

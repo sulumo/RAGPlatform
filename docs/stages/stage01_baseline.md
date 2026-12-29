@@ -1,6 +1,6 @@
 # Stage 1: Baseline RAG
 
-**Status:** Implemented; remaining issues are tracked in [Limitations and Future Work](limitations.md).
+**Status:** Implemented; remaining issues are tracked in [Limitations and Future Work](../limitations.md).
 
 ## Part 1 — Ingestion, parsing, and chunking
 

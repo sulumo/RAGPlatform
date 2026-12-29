@@ -51,3 +51,37 @@ Dense recall@5 is 0.932 here, rather than the 0.96 reported in the Stage 1 per-p
 **Next steps:** Verify the page filter, add passage-level relevance labels for approximately 10 questions.
 
 ---
+
+## Part 2: Reranking and diversity (Week 4)
+
+**Objective:** improve ordering of retrieved candidates and measure the latency cost.
+
+### Components (Implemented)
+
+- **Pipeline:** 30 hybrid candidates, cross-encoder reranking (`cross-encoder/ms-marco-MiniLM-L6-v2`), deduplication, optional MMR, top k.
+- **Deduplication:** drops a chunk when at least 80% of five-word sequences are covered by a higher-ranked one.
+- **MMR:** lambda 0.7, reranker scores rescaled to 0-1, BGE vectors for similarity.
+- **Score filter:** a `min_score` option exists but was not used or evaluated.
+
+### Benchmark
+
+27 answerable questions, paper-level relevance. NDCG@10 counts only the first chunk of each target paper.
+
+| Method                | Recall@5 | MRR@10 | NDCG@10 | Median latency | Candidates |
+| --------------------- | -------- | ------ | ------- | -------------- | ---------- |
+| Dense                 | 0.932    | 0.957  | 0.913   | 12 ms          | 10         |
+| Hybrid                | 0.895    | 0.968  | 0.921   | 18 ms          | 10         |
+| Hybrid + rerank       | 0.920    | 1.000  | 0.943   | 285 ms         | 30         |
+| Hybrid + rerank + MMR | 0.920    | 1.000  | 0.943   | 751 ms         | 30         |
+
+### Observations
+
+- With reranking, every question had a target paper at rank 1. Dense kept slightly higher recall@5.
+- Reranking costs about 24 times the dense median latency.
+- MMR left the three metrics unchanged. Its extra time likely comes from re-embedding candidates on every query (not profiled).
+- Single-query checks showed passage-level weaknesses: for the "thinking time" question, a page 1 explanation dropped out of the top 5. For DPR negative sampling, `chunk_009` fell from rank 11 to 16, and `chunk_010` was not among 30 candidates. Whether these chunks name the negative types was not verified.
+- The number of chunks removed by deduplication was not measured.
+
+### Decision
+
+Keep dense as the app default, offer reranking as an optional higher-cost mode, and leave MMR off. The app still uses dense retrieval.
