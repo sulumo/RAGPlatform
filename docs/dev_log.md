@@ -5,7 +5,7 @@ This log records brief stage-level summaries and points to the detailed stage no
 ## Stage summaries
 
 - **Stage 1 (Baseline RAG):** Implemented ingestion/chunking (PyMuPDF, `python-docx`, cleaning, fixed/sliding, recursive, and semantic chunking), dense retrieval (`BAAI/bge-small-en-v1.5`, Qdrant local cosine), `llama3.2` generation with citations, and baseline evaluation (`hit@1`/`@5`/`@10`, abstention, citation checks, and a small claim-support audit). See [stage01_baseline.md](stages/stage01_baseline.md) for chunking ablations, model/limit tables, and prompt-revision details.
-- **Stage 2 (Advanced Retrieval):** Completed comparison of dense, BM25 (`rank_bm25`), and RRF hybrid retrieval (`k=60`) on 27 answerable questions under `experiments/results/`. See [stage02_advanced_retrieval.md](stages/stage02_advanced_retrieval.md) for group metrics and passage-level observations.
+- **Stage 2 (Advanced Retrieval):** Completed comparison of dense, BM25 (`rank_bm25`), RRF hybrid retrieval (`k=60`), reranking and MMR on 27 answerable questions under `experiments/results/`. See [stage02_advanced_retrieval.md](stages/stage02_advanced_retrieval.md) for group metrics and passage-level observations.
 
 ## Benchmark and corpus notes
 
