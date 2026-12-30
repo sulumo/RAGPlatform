@@ -20,4 +20,5 @@ def build_prompt(question, hits):
     sources = "\n\n".join(
         f"[{i}] {h.payload['metadata']['title']}\n{re.sub(refs, '', h.payload['text'])}"
         for i, h in enumerate(hits, start=1))
-    return f"Sources:\n{sources}\n\nQuestion: {question}"
+    return (f"Sources:\n{sources}\n\nQuestion: {question}\n\n"
+            "End each sentence with its source number in square brackets, like [N].")

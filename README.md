@@ -34,7 +34,7 @@ The command-line application currently uses **dense retrieval** for answer gener
 
 ## Technology
 
-Python · PyMuPDF · python-docx · tiktoken · Sentence Transformers · `BAAI/bge-small-en-v1.5` · Qdrant · `rank-bm25` · Ollama (`llama3.2`) · pytest
+Python · PyMuPDF · python-docx · tiktoken · Sentence Transformers · `BAAI/bge-small-en-v1.5` · Qdrant · `rank-bm25` · Ollama (`llama3.2`,`qwen3.5:4b`) · pytest
 
 ## Evaluation Highlights
 
@@ -61,7 +61,8 @@ These results suggest that reranking can improve the ordering and relevance of r
 ### Chunking and Generation
 
 - In a 10-paper chunking comparison, recursive chunking preserved **99.5%** of paragraphs longer than 200 characters intact, versus **84.8%** for fixed-size chunking (500 tokens, 10% overlap).
-- The current generation prompt refused all 6 unanswerable questions; 24 of 25 evaluated answers contained only valid citation numbers.
+- With `qwen3.5:4b`, all 6 unanswerable questions were refused and all 27 answerable ones had valid citation numbers, at about 15% more time than `llama3.2`. For detailed comparison, see [stage02_advanced_retrieval.md](stages/stage02_advanced_retrieval.md)
+- `qwen3.5:4b` is now the default LLM for answer generation.
 - Valid citation numbers do not establish that the cited passages support the answer. Wrong-system answers remain an observed failure.
 
 These results are preliminary: the question set is small, relevance is mostly judged at paper level, and some retrieval settings were selected after inspecting benchmark results. The reranking evaluation also uses a separate, smaller hand-labeled question set. See the limitations document before interpreting the scores.
@@ -72,14 +73,14 @@ Install the Python dependencies and ensure Ollama is running with the model avai
 
 ```bash
 pip install pymupdf python-docx tiktoken sentence-transformers numpy qdrant-client openai rank-bm25 pytest
-ollama pull llama3.2
+ollama pull qwen3.5:4b
 ```
 
 Ingest the PDF papers, build the dense index, and start the CLI:
 
 ```bash
 for f in papers/*.pdf; do
-    python3 -m services.ingestion.pipeline "$f" --strategy recursive --size 350 --overlap 35 --output-dir processed/week2
+    python3 -m services.ingestion.pipeline "$f" --strategy recursive --size 350 --overlap 35 --output-dir processed/chunks
 done
 
 python3 -m services.retrieval.dense_retriever index

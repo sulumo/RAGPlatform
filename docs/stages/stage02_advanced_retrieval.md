@@ -1,6 +1,6 @@
 # Stage 2: Advanced Retrieval
 
-**Status:** Implemented and benchmarked (Weeks 3–4).
+**Status:** Implemented and benchmarked.
 
 This stage investigates whether sparse retrieval, hybrid search, cross-encoder reranking, and diversity-based selection improve retrieval quality over dense search. Evaluation is conducted at both paper and passage levels to distinguish finding the correct source document from retrieving the specific evidence needed to answer a question.
 
@@ -56,7 +56,7 @@ Dense Recall@5 is 0.932 here, rather than the 0.96 reported in the Stage 1 per-p
 
 **Conclusion:** Hybrid retrieval did not demonstrate a clear overall improvement over dense retrieval on this benchmark, although it showed some advantages on semantic questions.
 
-## Part 2 — Reranking and Diversity (Week 4)
+## Part 2 — Reranking and Diversity
 
 **Objective:** Improve the ordering of retrieved candidates and measure the associated latency cost.
 
@@ -94,7 +94,7 @@ The benchmark uses the same 27 answerable questions and evaluates relevance at t
 
 Keep dense retrieval as the application default, offer reranking as an optional higher-cost mode, and leave MMR disabled.
 
-The application still uses dense retrieval for answer generation. Neither reranking nor MMR is currently integrated into the default generation pipeline.
+The application still uses dense retrieval for answer generation as default. Reranking is currently integrated into the app as an option for generation pipeline.
 
 ## Part 3 — Chunk-Level Evaluation
 
@@ -108,8 +108,8 @@ Ten selected questions were used for passage-level evaluation.
 
 The initial candidate pool, containing dense, BM25, and hybrid retrieval results, consisted of 171 chunks:
 
-- 76 relevant chunks.
-- 95 non-relevant chunks.
+- 75 relevant chunks.
+- 96 non-relevant chunks.
 
 Additional reranking and MMR results were subsequently included and labeled.
 
@@ -124,20 +124,20 @@ Judgments are made using the chunk text alone. Borderline cases are labeled non-
 
 | Method                | Recall@5 | Precision@5 | MRR@10 | NDCG@10 |
 | --------------------- | -------: | ----------: | -----: | ------: |
-| Dense                 |    0.341 |       0.600 |  0.768 |   0.645 |
-| BM25                  |    0.300 |       0.500 |  0.817 |   0.602 |
-| Hybrid                |    0.370 |       0.640 |  0.900 |   0.673 |
-| Hybrid + Rerank       |    0.433 |       0.700 |  0.861 |   0.772 |
-| Hybrid + Rerank + MMR |    0.433 |       0.700 |  0.861 |   0.756 |
+| Dense                 |    0.334 |       0.580 |  0.768 |   0.634 |
+| BM25                  |    0.304 |       0.500 |  0.817 |   0.607 |
+| Hybrid                |    0.375 |       0.640 |  0.900 |   0.678 |
+| Hybrid + Rerank       |    0.427 |       0.680 |  0.811 |   0.754 |
+| Hybrid + Rerank + MMR |    0.427 |       0.680 |  0.811 |   0.737 |
 
-Best possible Recall@5 with these relevance labels is 0.675.
+Best possible Recall@5 with these relevance labels is 0.682.
 
 ### Observations
 
-- **Reranking performed best on Recall@5, Precision@5, and NDCG@10.** It achieved Recall@5 of 0.433, Precision@5 of 0.700, and NDCG@10 of 0.772.
+- **Reranking performed best on Recall@5, Precision@5, and NDCG@10.** It achieved Recall@5 of 0.427, Precision@5 of 0.680, and NDCG@10 of 0.754.
 - Hybrid retrieval achieved the highest MRR@10 of 0.900, indicating better first-relevant-result ranking on this particular evaluation.
-- Reranking increased Precision@5 from 0.600 to 0.700 compared with dense retrieval: 35 relevant chunks out of 50, compared with 30 out of 50.
-- MMR matched reranking on Recall@5, Precision@5, and MRR@10, but achieved a lower NDCG@10 (0.756 versus 0.772).
+- Reranking increased Precision@5 from 0.580 to 0.680 compared with dense retrieval: 34 relevant chunks out of 50, compared with 29 out of 50.
+- MMR matched reranking on Recall@5, Precision@5, and MRR@10, but achieved a lower NDCG@10 (0.737 versus 0.754).
 - Recall values for dense, BM25, and hybrid retrieval decreased compared with the initial evaluation because the expanded candidate pool contained more relevant chunks.
 - The evaluation uses only 10 selected questions and one set of manually assigned relevance labels. The differences are therefore indicative rather than conclusive.
 
@@ -145,10 +145,30 @@ Best possible Recall@5 with these relevance labels is 0.675.
 
 The chunk-level evaluation provides additional evidence that reranking can improve passage retrieval quality, particularly precision and ranking quality.
 
-Recommended direction:
+Direction:
 
-- **Dense retrieval:** Retain as the default due to its low latency and competitive paper-level recall.
-- **Cross-encoder reranking:** Experiment with an optional application mode. Compare answer quality and latency before considering it as the default.
-- **MMR:** Leave disabled for now. It did not improve the measured metrics over reranking alone and introduced substantial additional latency.
+- **Dense retrieval:** Retained as the default due to its low latency and competitive paper-level recall (per-paper limit of 5).
+- **Cross-encoder reranking:** Optional mode `--rerank` on the application, for comparison (answer quality and latency).
+- **MMR:** Disabled for now. It did not improve the measured metrics over reranking alone and introduced substantial additional latency.
 
 Further evaluation with a larger, independently annotated question set is needed before drawing stronger conclusions about the best retrieval configuration.
+
+## Part 4: Generation model comparison
+
+**Setup:** same dense retrieval, prompt and questions; temperature 0; one run each. Qwen ran with `reasoning_effort=none`.
+
+| Measure                                               | llama3.2 | qwen3.5:4b |
+| ----------------------------------------------------- | -------- | ---------- |
+| Unanswerable: exact abstention sentence               | 2/6      | 6/6        |
+| Unanswerable: no made-up answer (read by hand)        | 5/6      | 6/6        |
+| Answerable replies containing the abstention sentence | 1/27     | 0/27       |
+| Valid citations among the other answers               | 26/26    | 27/27      |
+| Time, 27 answerable questions                         | 308.67 s | 354.43 s   |
+| Time, 6 unanswerable questions                        | 56.96 s  | 56.00 s    |
+
+- With qwen3.5:4b, several answers cite once at the end, not after each sentence.
+- llama3.2 often refused in its own words, and still answered the Mem0 latency question as if the benchmark existed.
+- Times include model and retriever loading in the script, one run each. llama3.2 was not unloaded before the Qwen run because the stop command failed, which may affect Qwen's time.
+- Spot-checked Qwen errors: it expands DPR as "Dense Retrieval Embeddings", and attributes a survey to "Sandberg and Bostrom" in the Müller and Bostrom question.
+
+**Decision :** qwen3.5:4b was made the default.
