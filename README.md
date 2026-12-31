@@ -61,7 +61,7 @@ These results suggest that reranking can improve the ordering and relevance of r
 ### Chunking and Generation
 
 - In a 10-paper chunking comparison, recursive chunking preserved **99.5%** of paragraphs longer than 200 characters intact, versus **84.8%** for fixed-size chunking (500 tokens, 10% overlap).
-- With `qwen3.5:4b`, all 6 unanswerable questions were refused and all 27 answerable ones had valid citation numbers, at about 15% more time than `llama3.2`. For detailed comparison, see [stage02_advanced_retrieval.md](stages/stage02_advanced_retrieval.md)
+- With `qwen3.5:4b`, all 6 unanswerable questions were refused and all 27 answerable ones had valid citation numbers, at about 15% more time than `llama3.2`. For detailed comparison, see [stage02_advanced_retrieval.md](docs/stages/stage02_advanced_retrieval.md)
 - `qwen3.5:4b` is now the default LLM for answer generation.
 - Valid citation numbers do not establish that the cited passages support the answer. Wrong-system answers remain an observed failure.
 
@@ -80,7 +80,7 @@ Ingest the PDF papers, build the dense index, and start the CLI:
 
 ```bash
 for f in papers/*.pdf; do
-    python3 -m services.ingestion.pipeline "$f" --strategy recursive --size 350 --overlap 35 --output-dir processed/chunks
+    python3 -m services.ingestion.pipeline "$f" --strategy recursive --size 350 --overlap 35 --output-dir processed/chunks_s350
 done
 
 python3 -m services.retrieval.dense_retriever index
